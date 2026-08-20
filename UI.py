@@ -51,8 +51,36 @@ class Program():
             data = data.replace("Ping-ponged:","")
             MainWindow.ping.setText(str("Ping |"+data))
         else:
-            log_prev = str(output_log.log.toPlainText()+"\n"+data)
+            log_text = output_log.log.toPlainText()
+            if "(3s)" in data and "(3s)" in log_text[-20:]:
+                if "x" in log_text[-14:]:
+                    for i in range(-14,-1,1):
+                        if "x" in log_text[i:i+1]:
+                            x_dist = i
+                            break
+                        else:
+                            x_dist = 0
+                        continue
+                else:
+                    x_dist = 0
+                if x_dist == 0:
+                    log_prev = str(log_text+" x1")
+                else:
+                    try:
+                        x_num = int(log_text[x_dist+1:])
+                    except:
+                        x_num = 0
+                        pass
+                    log_prev = str(log_text[:x_dist+1])+str(x_num+1)
+            else:
+                log_prev = str(log_text+"\n"+data)
             output_log.log.setPlainText(log_prev)
+            try:
+                if x_num > 2400:
+                    stop_app()
+                    output_log.log.setPlainText("Idle running, stopped automatically to prevent high memory usage")
+            except:
+                pass
 
 class WorkerSignals(QObject):
     finished = pyqtSignal(int)
@@ -226,13 +254,10 @@ class member_widget(QWidget):
         member_widget.frontinfo = {}
 
         member_widget.layoutall = QVBoxLayout()
-        member_widget.columns = QHBoxLayout()
+        member_widget.rows = QGridLayout()
 
-        member_widget.id = QVBoxLayout()
-        member_widget.pronouns = QVBoxLayout()
-        member_widget.avatar = QVBoxLayout()
-        member_widget.front = QVBoxLayout()
-        member_widget.deleteBtn = QVBoxLayout()
+        member_widget.rows_data = []
+        # row = [[name,pronouns,avatar,front,deleteBtn],[]]
 
         member_widget.newMember = QHBoxLayout()
 
@@ -250,12 +275,12 @@ class member_widget(QWidget):
         member_widget.addMember = QPushButton(text="Add Member")
         self.addMember.clicked.connect(self.add_member)
 
-        self.columns.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.rows.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.layoutall.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
         self.layoutall.addWidget(self.addMember)
         self.layoutall.addLayout(self.newMember)
-        self.layoutall.addLayout(self.columns)
+        self.layoutall.addLayout(self.rows)
         self.setLayout(self.layoutall)
         self.list_members()
 
@@ -268,11 +293,10 @@ class member_widget(QWidget):
 
         self.memberdict[self.newName.text()] = {"avatar":self.newAvatarID.text(),"pronouns":self.newPronouns.text()}
 
-        print(self.memberdict)
         self.newName.setText("")
         self.newPronouns.setText("")
         self.newAvatarID.setText("")
-        self.list_members() #keeps layering everything on top of itself
+        self.list_members()
         return
 
     def list_members(self):
@@ -289,80 +313,69 @@ class member_widget(QWidget):
         #             "pronouns":memberdict[i][1]
         #             }
 
-        for i in reversed(range(self.id.count())):
-            self.id.itemAt(i).widget().setParent(None)
-            self.pronouns.itemAt(i).widget().setParent(None)
-            self.avatar.itemAt(i).widget().setParent(None)
-            self.front.itemAt(i).widget().setParent(None)
-            self.deleteBtn.itemAt(i).widget().setParent(None)
+        #for i in range(1,self.rows.rowCount()+1):
+        #    for k in range(0,5):
+        #        try:
+        #            self.rows.takeAt(i,k)
+        #        except:
+        #            pass
 
-        for i in self.columns.children():
-            self.columns.removeItem(i)
+        for i in self.rows_data:
+            for k in i:
+                try:
+                    self.rows.removeWidget(k)
+                except:
+                    pass
 
-        self.id.setSpacing(0)
+        self.rows_data = []
+
         id_label = QLabel(text="Name")
-        self.id.addWidget(id_label)
+        self.rows.addWidget(id_label,0,0)
         
-        self.pronouns.setSpacing(0)
         pronouns_label = QLabel(text="Pronouns")
-        self.pronouns.addWidget(pronouns_label)
+        self.rows.addWidget(pronouns_label,0,1)
 
-        self.front.setSpacing(0)
         front_label = QLabel(text="Fronting")
-        self.front.addWidget(front_label)
+        self.rows.addWidget(front_label,0,3)
 
-        self.deleteBtn.setSpacing(0)
-        delete_label = QLabel(text="Delete")
-        self.deleteBtn.addWidget(delete_label)
-
-        self.avatar.setSpacing(0)
         avatar_label = QLabel(text="Avatar ID")
-        self.avatar.addWidget(avatar_label)
+        self.rows.addWidget(avatar_label,0,2)
 
-        member_widget.id_boxes = []
-        member_widget.pronouns_boxes = []
-        member_widget.avatar_boxes = []
-        member_widget.member_number = []
-        member_widget.front_boxes = []
-        member_widget.delete_boxes = []
+        delete_label = QLabel(text="Delete")
+        self.rows.addWidget(delete_label,0,4)
 
         #member_widget.memberdict = memberdict
-        a = 0
 
         for i in self.memberdict:
+            print(i)
             if i != "name":
-                self.id_boxes.append(QLabel(text=i))
-                self.pronouns_boxes.append(QLabel(text=self.memberdict[i]["pronouns"]))
-                self.avatar_boxes.append(QLineEdit(text=self.memberdict[i]["avatar"]))
+                i_data = []
+                i_data.append(QLabel(text=i))
+                i_data.append(QLabel(text=self.memberdict[i]["pronouns"]))
+                i_data.append(QLineEdit(text=self.memberdict[i]["avatar"]))
                 temp = QPushButton(text="✗")
                 temp.setEnabled(False)
-                self.front_boxes.append(temp) ##↑↓
-                self.delete_boxes.append(QPushButton(text="🗑"))
-                self.member_number.append(a)
-                a += 1
-                
-        
-        for i in range(len(self.id_boxes)):
-            self.id.addWidget(self.id_boxes[i])
-            self.pronouns.addWidget(self.pronouns_boxes[i])
-            self.avatar.addWidget(self.avatar_boxes[i])
+                temp.setCheckable(True)
+                i_data.append(temp) ##↑↓
+                i_data.append(QPushButton(text="🗑"))
+                self.rows_data.append(i_data)
 
-            self.front.addWidget(self.front_boxes[i])
-            self.deleteBtn.addWidget(self.delete_boxes[i])
-
-        for widget in self.member_number:
-            try:
-                self.front_boxes[widget].setCheckable(True)
-                self.connect_front(self.front_boxes[widget],widget)
-                self.connect_delete(self.delete_boxes[widget],widget)
-            except:
-                continue
-
-        self.columns.addLayout(self.id)
-        self.columns.addLayout(self.pronouns)
-        self.columns.addLayout(self.avatar)
-        self.columns.addLayout(self.front)
-        self.columns.addLayout(self.deleteBtn)
+        try:
+            for i in range(len(self.rows_data)):
+                for k in range(0,len(self.rows_data[i])):
+                    if k == 3:
+                        try:
+                            self.connect_front(self.rows_data[i][k],i)
+                        except:
+                            pass
+                    elif k == 4:
+                        try:
+                            self.connect_delete(self.rows_data[i][k],i)
+                        except Exception as e:
+                            pass
+                    self.rows.addWidget(self.rows_data[i][k],i+1,k)
+        except:
+            pass
 
         self.setLayout(self.layoutall)
     
@@ -373,23 +386,28 @@ class member_widget(QWidget):
         widget.clicked.connect(lambda: self.delete_member(num))
 
     def front_toggle(self,i):
-        if self.front.itemAt(i+1).widget().text() == "✗":
-            self.front.itemAt(i+1).widget().setText("✓")
-            self.fronters.append(str(self.id.itemAt(i+1).widget().text()))
+        if self.rows.itemAtPosition(i+1,3).widget().text() == "✗":
+            self.rows.itemAtPosition(i+1,3).widget().setText("✓")
+            self.fronters.append(str(self.rows_data[i][0].text()))
         else:
-            self.front.itemAt(i+1).widget().setText("✗")
-            self.fronters.remove(str(self.id.itemAt(i+1).widget().text()))
+            self.rows.itemAtPosition(i+1,3).widget().setText("✗")
+            self.fronters.remove(str(self.rows_data[i][0].text()))
             try:
-                self.frontinfo.pop(str(self.id.itemAt(i+1).widget().text()))
+                self.frontinfo.pop(str(self.rows_data[i][0].text()))
             except Exception as e:
                 start_options.traceback.setText("Already removed from front.")
-        for i in self.fronters:
-            self.frontinfo[i] = {"pronouns":self.memberdict[i]["pronouns"],"avatar":self.memberdict[i]["avatar"]}
+
+        if len(self.fronters) == 0:
+            self.frontinfo = {}
+        else:
+            for i in self.fronters:
+                self.frontinfo[i] = {"pronouns":self.memberdict[i]["pronouns"],"avatar":self.memberdict[i]["avatar"]}
+
         asyncio.run(vrchat_plural_library.fronter_format(self.frontinfo))
         return
     
     def delete_member(self,i):
-        self.memberdict.pop(str(self.id.itemAt(i+1).widget().text()))
+        self.memberdict.pop(str(self.rows_data[i][0].text()))
         self.list_members()
 
 class chatbox_preview(QWidget):
@@ -424,17 +442,21 @@ class chatbox_widget(QWidget):
         super().__init__()
 
         s, tb = load_settings(x=2)
-        chatbox_widget.cbx_types = s["chatboxes"]
+        try:
+            chatbox_widget.cbx_types = s["chatboxes"]
+        except:
+            if "generating" in tb:
+                dlg = CustomDialog(message="Unable to parse settings.json or file does not exist. Generating...")
+                dlg.exec()
+                sys.exit()
 
         chatbox_widget.cbx_activecontent = ""
 
         chatbox_widget.layoutall = QVBoxLayout()
-        chatbox_widget.columns = QHBoxLayout()
 
-        chatbox_widget.cbx_names = QVBoxLayout()
-        chatbox_widget.cbx_content = QVBoxLayout()
-        chatbox_widget.cbx_active = QVBoxLayout()
-        chatbox_widget.deleteBtn = QVBoxLayout()
+        chatbox_widget.rows = QGridLayout()
+        chatbox_widget.rows_data = []
+        # row = [[name,content,active,deleteBtn],[]]
 
         chatbox_widget.newCbx = QHBoxLayout()
 
@@ -452,12 +474,12 @@ class chatbox_widget(QWidget):
         chatbox_widget.addCbx = QPushButton(text="Add Chatbox")
         self.addCbx.clicked.connect(self.add_member)
 
-        self.columns.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.rows.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.layoutall.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
         self.layoutall.addWidget(self.addCbx)
         self.layoutall.addLayout(self.newCbx)
-        self.layoutall.addLayout(self.columns)
+        self.layoutall.addLayout(self.rows)
         self.setLayout(self.layoutall)
         self.list_members()
 
@@ -470,96 +492,72 @@ class chatbox_widget(QWidget):
 
         self.cbx_types[self.newCbxName.text()] = self.newContent.toPlainText()
 
-        print(self.cbx_types)
         self.newCbxName.setText("")
         self.newContent.setText("")
-        self.list_members() #keeps layering everything on top of itself
+        self.list_members()
         return
 
     def list_members(self):
 
-        # for i in memberdict:
-        #     if i in settings["memberdict"]:
-        #         print(memberdict[i][1])
-        #         if memberdict[i][1] != settings["memberdict"][i]["pronouns"]:
-        #             settings["memberdict"][i]["pronouns"] = memberdict[i][1]
-        #     else:
-        #         settings["memberdict"][i] = {
-        #             "name":memberdict[i][0],
-        #             "avatar":"",
-        #             "pronouns":memberdict[i][1]
-        #             }
+        for i in self.rows_data:
+            for k in i:
+                try:
+                    self.rows.removeWidget(k)
+                except:
+                    pass
 
-        for i in reversed(range(self.cbx_names.count())):
-            self.cbx_names.itemAt(i).widget().setParent(None)
-            self.cbx_content.itemAt(i).widget().setParent(None)
-            self.cbx_active.itemAt(i).widget().setParent(None)
-            self.deleteBtn.itemAt(i).widget().setParent(None)
 
-        for i in self.columns.children():
-            self.columns.removeItem(i)
-
-        self.cbx_names.setSpacing(0)
         id_label = QLabel(text="Chatbox")
-        self.cbx_names.addWidget(id_label)
-        
-        self.cbx_content.setSpacing(0)
+        self.rows.addWidget(id_label,0,0)
+
         pronouns_label = QLabel(text="Content")
-        self.cbx_content.addWidget(pronouns_label)
+        self.rows.addWidget(pronouns_label,0,1)
 
-        self.cbx_active.setSpacing(0)
         front_label = QLabel(text="Visible")
-        self.cbx_active.addWidget(front_label)
+        self.rows.addWidget(front_label,0,2)
 
-        self.deleteBtn.setSpacing(0)
         delete_label = QLabel(text="Delete")
-        self.deleteBtn.addWidget(delete_label)
-
-        chatbox_widget.cbxNameBoxes = []
-        chatbox_widget.cbxContentBoxes = []
-        chatbox_widget.cbxNumber = []
-        chatbox_widget.cbxActiveButtons = []
-        chatbox_widget.cbxDeleteButtons = []
+        self.rows.addWidget(delete_label,0,3)
 
         #chatbox_widget.memberdict = memberdict
         a = 0
 
         for i in self.cbx_types:
             if i != "name":
-                self.cbxNameBoxes.append(QLabel(text=i))
+                i_data = []
+                i_data.append(QLabel(text=i))
                 tempcontent = QTextEdit()
                 tempcontent.setPlainText(self.cbx_types[i])
                 tempcontent.setReadOnly(True)
                 tempcontent.setMaximumHeight(50)
-                self.cbxContentBoxes.append(tempcontent)
+                i_data.append(tempcontent)
                 tempbutton = QPushButton(text="✗")
-                self.cbxActiveButtons.append(tempbutton) ##↑↓
-                self.cbxDeleteButtons.append(QPushButton(text="🗑"))
-                self.cbxNumber.append(a)
-                a += 1
+                tempbutton.setEnabled(False)
+                tempbutton.setCheckable(True)
+                i_data.append(tempbutton) ##↑↓
+                i_data.append(QPushButton(text="🗑"))
+                self.rows_data.append(i_data)
                 
-        
-        for i in range(len(self.cbxNameBoxes)):
-            self.cbx_names.addWidget(self.cbxNameBoxes[i])
-            self.cbx_content.addWidget(self.cbxContentBoxes[i])
 
-            self.cbx_active.addWidget(self.cbxActiveButtons[i])
-            self.deleteBtn.addWidget(self.cbxDeleteButtons[i])
-
-        for widget in self.cbxNumber:
-            try:
-                self.cbxActiveButtons[widget].setCheckable(False)
-                self.connect_front(self.cbxActiveButtons[widget],widget)
-                self.connect_delete(self.cbxDeleteButtons[widget],widget)
-            except:
-                continue
-
-        self.columns.addLayout(self.cbx_names)
-        self.columns.addLayout(self.cbx_content)
-        self.columns.addLayout(self.cbx_active)
-        self.columns.addLayout(self.deleteBtn)
+        try:
+            for i in range(len(self.rows_data)):
+                for k in range(0,len(self.rows_data[0])):
+                    if k == 2:
+                        try:
+                            self.connect_front(self.rows_data[i][k],i)
+                        except:
+                            pass
+                    elif k == 3:
+                        try:
+                            self.connect_delete(self.rows_data[i][k],i)
+                        except:
+                            pass
+                    self.rows.addWidget(self.rows_data[i][k],i+1,k)
+        except:
+            pass
 
         self.setLayout(self.layoutall)
+
     
     def connect_front(self, widget,num):
         widget.clicked.connect(lambda: self.front_toggle(num))
@@ -568,23 +566,24 @@ class chatbox_widget(QWidget):
         widget.clicked.connect(lambda: self.delete_member(num))
 
     def front_toggle(self,i):
-        for a in self.cbxActiveButtons:
-            if a != self.cbx_active.itemAt(i+1).widget():
-                a.setText("✗")
-        if self.cbx_active.itemAt(i+1).widget().text() == "✗":
-            self.cbx_active.itemAt(i+1).widget().setText("✓")
-            self.cbx_activecontent = str(self.cbx_content.itemAt(i+1).widget().toPlainText())
+        self.cbx_activecontent = ""
+
+        if self.rows.itemAtPosition(i+1,2).widget().text() == "✗":
+            self.rows.itemAtPosition(i+1,2).widget().setText("✓")
+            self.cbx_activecontent = str(self.rows_data[i][1].toPlainText())
+
+            for k in range(len(self.rows_data)):
+                if k != i:
+                    self.rows.itemAtPosition(i+1,2).widget().setText("✗")
         else:
-            self.cbx_active.itemAt(i+1).widget().setText("✗")
-            try:
-                self.cbx_activecontent = ""
-            except Exception as e:
-                start_options.traceback.setText("Already removed from front.")
-        vrchat_plural_library.chatbox_format(self.cbx_activecontent)
+            self.rows.itemAtPosition(i+1,2).widget().setText("✗")
+            self.cbx_activecontent = ""
+
+        asyncio.run(vrchat_plural_library.chatbox_format(self.cbx_activecontent))
         return
     
     def delete_member(self,i):
-        self.cbx_types.pop(str(self.cbx_names.itemAt(i+1).widget().text()))
+        self.cbx_types.pop(str(self.rows_data[i][0].text()))
         self.list_members()
 
 class options_widget(QWidget):
@@ -646,23 +645,60 @@ class start_options(QWidget):
         self.setLayout(layout)
     
     def start_button(self):
+        member_widget.fronters = []
+        member_widget.frontinfo = {}
+
         if self.startBtn.isChecked():
 
-            if int(member_widget.columns.count()) < 1:
-                start_options.traceback.setText("Member list cannot be empty, gather members first.")
-                self.startBtn.setChecked(False)
-                for i in member_widget.front_boxes:
-                    i.setEnabled(False)
-            else:
+            if len(member_widget.memberdict) > 1:
                 self.startBtn.setText("Stop")
                 self.start()
-                for i in member_widget.front_boxes:
-                    i.setEnabled(True)
+                for i in range(len(member_widget.memberdict)):
+                    member_widget.rows.itemAtPosition(i,3).widget().setEnabled(True)
+                for i in range(len(chatbox_widget.cbx_types)+1):
+                    chatbox_widget.rows.itemAtPosition(i,2).widget().setEnabled(True)
+
+            else:
+                start_options.traceback.setText("Member list cannot be empty, gather members first.")
+                self.startBtn.setChecked(False)
+                for i in range(len(member_widget.memberdict)):
+                    member_widget.rows.itemAtPosition(i,3).widget().setEnabled(False)
+                    try:
+                        member_widget.rows.itemAtPosition(i,3).widget().setChecked(False)
+                        member_widget.rows.itemAtPosition(i,3).widget().setText("✗")
+                    except:
+                        pass
+
+                for i in range(len(chatbox_widget.cbx_types)+1):
+                    chatbox_widget.rows.itemAtPosition(i,2).widget().setEnabled(False)
+                    try:
+                        chatbox_widget.rows.itemAtPosition(i,2).widget().setChecked(False)
+                        chatbox_widget.rows.itemAtPosition(i,2).widget().setText("✗")
+                    except:
+                        pass
+
+                vrchat_plural_library.taskcancelled = True
+                stop_app()
         else:
             self.startBtn.setText("Start")
+            for i in range(len(member_widget.memberdict)):
+                member_widget.rows.itemAtPosition(i,3).widget().setEnabled(False)
+                try:
+                    member_widget.rows.itemAtPosition(i,3).widget().setChecked(False)
+                    member_widget.rows.itemAtPosition(i,3).widget().setText("✗")
+                except:
+                    pass
+            for i in range(len(chatbox_widget.cbx_types)+1):
+                chatbox_widget.rows.itemAtPosition(i,2).widget().setEnabled(False)
+                try:
+                    chatbox_widget.rows.itemAtPosition(i,2).widget().setChecked(False)
+                    chatbox_widget.rows.itemAtPosition(i,2).widget().setText("✗")
+                except:
+                    pass
             chatbox_preview.preview.setPlainText("Not Connected")
             vrchat_plural_library.set_keybinds.cancel()
             vrchat_plural_library.taskcancelled = True
+            stop_app()
 
     def reload_button(self):
         try:
@@ -685,6 +721,7 @@ class start_options(QWidget):
         self.traceback.setText("Reset settings to defaults")
 
     def start(self):
+        output_log.log.setPlainText("Starting...")
         program = Program()
         start_options.startup = Worker(program.vrchat_plural_start)
         self.startup.signals.chatboxlg.connect(program.chatbox_fn)
@@ -767,6 +804,15 @@ def save_data():
     with open("settings.json","w") as file:
         json.dump(collection,file,indent=4)
     start_options.traceback.setText("Saved!")
+
+def stop_app():
+        try:
+            output_log.log.setPlainText("")
+            vrchat_plural_library.taskcancelled = True
+            start_options.startup.stop()
+            MainWindow.threadpool.waitForDone()
+        except:
+            pass
 
 app = QApplication(sys.argv)
 

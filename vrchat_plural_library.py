@@ -33,7 +33,7 @@ taskcancelled = False
 def update_avatar(avatar):
     global client
     try:
-        log.emit("Updated avatar to"+avatar)
+        log.emit("Updated avatar to "+avatar)
         client.send_message("/avatar/change",avatar)
     except Exception as e:
         log.emit("Unable to update avatar, ignoring.\n"+str(e))
@@ -52,6 +52,7 @@ async def update_chatbox(logger):
                 while chatboxVisibility == False:
                     await asyncio.sleep(3)
         except Exception as e:
+            cbx=""
             print("Unable to send chatbox update to OSC.")
             print(e)
         await asyncio.sleep(3)
@@ -74,9 +75,8 @@ async def fronter_format(fronters):
     cbxlog.emit(cbx)
     await asyncio.sleep(1)
 
-def chatbox_format(cbx):
+async def chatbox_format(cbx):
     global chatbox
-    print(cbx)
     chatbox = cbx
         
 async def cancelcheck():
