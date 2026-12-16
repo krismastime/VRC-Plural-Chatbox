@@ -1,4 +1,4 @@
-# Version 0.1 VRC-Plural-Chatbox by Krismastime
+# Version 1.4 VRC-Plural-Chatbox by Krismastime
 # This file is used for experimental ui features
 # I dont know anything about graphical interfaces when it comes to programming so if there are any issues let me know
 import sys, json, vrchat_plural_library, asyncio, http.client, queue, time, traceback
@@ -29,7 +29,9 @@ from PyQt6.QtWidgets import (
     QInputDialog,
     QDialog,
     QDialogButtonBox,
-    QSizePolicy
+    QSizePolicy,
+    QScrollArea,
+    QScrollBar
 )
 from PyQt6.QtGui import QColor, QPalette
 
@@ -378,7 +380,7 @@ class member_widget(QWidget):
             pass
 
         self.setLayout(self.layoutall)
-    
+
     def connect_front(self, widget,num):
         widget.clicked.connect(lambda: self.front_toggle(num))
 
@@ -405,6 +407,15 @@ class member_widget(QWidget):
 
         asyncio.run(vrchat_plural_library.fronter_format(self.frontinfo))
         return
+
+    def gen_dict(self):
+        generatedDict = {}
+        try:
+            for i in range(1,self.rows.rowCount()):
+                generatedDict[self.rows.itemAtPosition(i,0).widget().text()] = {"avatar":self.rows.itemAtPosition(i,2).widget().text(),"pronouns":self.rows.itemAtPosition(i,1).widget().text()}
+        except Exception as e:
+            print(e)
+        return generatedDict
     
     def delete_member(self,i):
         self.memberdict.pop(str(self.rows_data[i][0].text()))
@@ -553,6 +564,7 @@ class chatbox_widget(QWidget):
                         except:
                             pass
                     self.rows.addWidget(self.rows_data[i][k],i+1,k)
+                    self.rows.setRowMinimumHeight(i,50)
         except:
             pass
 
@@ -581,7 +593,17 @@ class chatbox_widget(QWidget):
 
         asyncio.run(vrchat_plural_library.chatbox_format(self.cbx_activecontent))
         return
-    
+
+    def gen_dict(self):
+        generatedDict = {}
+        try:
+            for i in range(1,self.rows.rowCount()):
+                generatedDict[self.rows.itemAtPosition(i,0).widget().text()] = self.rows.itemAtPosition(i,1).widget().toPlainText()
+        except Exception as e:
+            print(e)
+        return generatedDict
+
+
     def delete_member(self,i):
         self.cbx_types.pop(str(self.rows_data[i][0].text()))
         self.list_members()
@@ -790,20 +812,30 @@ def load_settings(x=0):
 
 def save_data():
     try:
+        save_memberdict = member_widget.gen_dict(member_widget)
+        print(save_memberdict)
+        save_cbxdict = chatbox_widget.gen_dict(chatbox_widget)
+        print(save_cbxdict)
+    except Exception as e:
+        print(e)
+
+    try:
         auths = vrchat_plural_library.vrc_login.auths
     except:
         with open("settings.json") as file:
             settings = json.load(file)
         auths = settings["auths"]
+    
     collection = {
         "auths":auths,
-        "memberdict": member_widget.memberdict,
-        "chatboxes":chatbox_widget.cbx_types
+        "memberdict": save_memberdict,
+        "chatboxes": save_cbxdict
         }
 
     with open("settings.json","w") as file:
         json.dump(collection,file,indent=4)
     start_options.traceback.setText("Saved!")
+    print("saved")
 
 def stop_app():
         try:
