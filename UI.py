@@ -1,4 +1,4 @@
-# Version 1.4 VRC-Plural-Chatbox by Krismastime
+# Version 0.4 VRC-Plural-Chatbox by Krismastime
 # This file is used for experimental ui features
 # I dont know anything about graphical interfaces when it comes to programming so if there are any issues let me know
 import sys, json, vrchat_plural_library, asyncio, http.client, queue, time, traceback
